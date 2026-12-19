@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using RcCloud.DateScraper.Application.Myrcm.Common.Domain;
 using RcCloud.DateScraper.Application.Myrcm.Upcoming.Domain;
@@ -21,8 +20,6 @@ public sealed record MyrcmEventCardError(string Reason);
 /// </summary>
 public sealed class MyrcmEventCard
 {
-    private static readonly Regex OrganizerId = new(@"/organizers/(\d+)", RegexOptions.Compiled);
-
     private static readonly Dictionary<string, int> Months = new(StringComparer.OrdinalIgnoreCase)
     {
         ["jan"] = 1, ["feb"] = 2, ["mär"] = 3, ["mrz"] = 3, ["mar"] = 3, ["apr"] = 4,
@@ -42,15 +39,13 @@ public sealed class MyrcmEventCard
         DateOnly dateStart,
         DateOnly dateEnd,
         string title,
-        string clubName,
-        int clubNumber,
+        MyrcmEventCardOrganizer? organizer,
         string countryCode)
     {
         DateStart = dateStart;
         DateEnd = dateEnd;
         Title = title;
-        ClubName = clubName;
-        ClubNumber = clubNumber;
+        Organizer = organizer;
         CountryCode = countryCode;
     }
 
@@ -62,11 +57,8 @@ public sealed class MyrcmEventCard
     /// <summary>Empty if the card has no title.</summary>
     public string Title { get; }
 
-    /// <summary>Empty if the card links no organizer.</summary>
-    public string ClubName { get; }
-
-    /// <summary>MyRCM organizer id, 0 if unknown.</summary>
-    public int ClubNumber { get; }
+    /// <summary><c>null</c> if the card links no organizer.</summary>
+    public MyrcmEventCardOrganizer? Organizer { get; }
 
     /// <summary>Three-letter code of the country badge, e.g. <c>DEU</c>. Empty if missing.</summary>
     public string CountryCode { get; }
@@ -83,18 +75,22 @@ public sealed class MyrcmEventCard
         }
 
         var dateEnd = ParseDateBox(card.QuerySelector(".date-box.to")) ?? dateStart.Value;
-        var organizer = card.QuerySelector(".event-meta a[href*='/organizers/']");
 
         return new MyrcmEventCard(
             dateStart.Value,
             dateEnd,
             card.QuerySelector(".event-title")?.TextContent.Trim() ?? string.Empty,
-            organizer?.TextContent.Trim() ?? string.Empty,
-            GetClubNumber(organizer),
+            MyrcmEventCardOrganizer.Parse(card),
             card.QuerySelector(".badge.country")?.TextContent.Trim() ?? string.Empty);
     }
 
-    public MyrcmRace ToRace() => new(DateStart, DateEnd, Country, Title, ClubName, ClubNumber);
+    public MyrcmRace ToRace() => new(
+        DateStart,
+        DateEnd,
+        Country,
+        Title,
+        Organizer?.Name ?? string.Empty,
+        Organizer?.Number?.Value ?? 0);
 
     private static DateOnly? ParseDateBox(IElement? dateBox)
     {
@@ -124,17 +120,5 @@ public sealed class MyrcmEventCard
         {
             return null;
         }
-    }
-
-    private static int GetClubNumber(IElement? organizer)
-    {
-        var href = organizer?.GetAttribute("href");
-        if (string.IsNullOrWhiteSpace(href))
-        {
-            return 0;
-        }
-
-        var match = OrganizerId.Match(href);
-        return match.Success && int.TryParse(match.Groups[1].Value, out var number) ? number : 0;
     }
 }

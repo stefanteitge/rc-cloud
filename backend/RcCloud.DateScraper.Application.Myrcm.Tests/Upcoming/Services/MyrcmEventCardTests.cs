@@ -26,8 +26,9 @@ public class MyrcmEventCardTests
         Assert.Equal(new DateOnly(2026, 10, 30), card.DateStart);
         Assert.Equal(new DateOnly(2026, 11, 1), card.DateEnd);
         Assert.Equal("Fear Farm 9.0", card.Title);
-        Assert.Equal("MCC Fellbach e.V.", card.ClubName);
-        Assert.Equal(38659, card.ClubNumber);
+        Assert.NotNull(card.Organizer);
+        Assert.Equal("MCC Fellbach e.V.", card.Organizer.Name);
+        Assert.Equal(new MyrcmOrganizerNumber(38659), card.Organizer.Number);
         Assert.Equal("DEU", card.CountryCode);
         Assert.Equal(MyrcmCountryCode.Germany, card.Country);
     }
@@ -63,6 +64,34 @@ public class MyrcmEventCardTests
         var card = Assert.IsType<MyrcmEventCard>(result.Value);
         Assert.Equal("BGR", card.CountryCode);
         Assert.Null(card.Country);
+    }
+
+    [Fact]
+    public async Task Parse_WithoutOrganizerLink_HasNoOrganizer()
+    {
+        var html = ValidCard.Replace("""<a href="/de/organizers/38659">MCC Fellbach e.V.</a>""", "MCC Fellbach e.V.");
+
+        var result = MyrcmEventCard.Parse(await LoadCard(html));
+
+        var card = Assert.IsType<MyrcmEventCard>(result.Value);
+        Assert.Null(card.Organizer);
+        Assert.Equal(string.Empty, card.ToRace().Club);
+        Assert.Equal(0, card.ToRace().ClubNumber);
+    }
+
+    [Theory]
+    [InlineData("/de/organizers/38659", 38659)]
+    [InlineData("https://www.myrcm.ch/de/organizers/7?x=1", 7)]
+    [InlineData("/de/organizers/abc", null)]
+    public async Task ParseOrganizer_ReadsNameAndNumber(string href, int? expectedNumber)
+    {
+        var card = await LoadCard($"""<article class="event-card"><div class="event-meta"><a href="{href}"> RC Club </a></div></article>""");
+
+        var organizer = MyrcmEventCardOrganizer.Parse(card);
+
+        Assert.NotNull(organizer);
+        Assert.Equal("RC Club", organizer.Name);
+        Assert.Equal(expectedNumber, organizer.Number?.Value);
     }
 
     private static async Task<IElement> LoadCard(string html)
