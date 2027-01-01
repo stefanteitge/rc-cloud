@@ -29,7 +29,7 @@ public class UpdateDmcFunction(
         var clubs = await mongoClubRepository.GetAll("germany");
         clubFileRepository.Load(clubs);
         
-        var dmcResult = await dmc.Scrape(2026);
+        var dmcResult = await dmc.Scrape(2027);
         if (dmcResult.IsFailed)
         {
             return TypedResults.BadRequest(dmcResult.Errors.FirstOrDefault()?.Message ?? "Scraping DMC failed.");

@@ -22,7 +22,7 @@ public class RetrieveAllGermanRaces(
         var kleinserieAll = await kleinserie.Scrape();
         all.AddRange(kleinserieAll);
 
-        var dmcResult = await dmc.Scrape(2026);
+        var dmcResult = await dmc.Scrape(2027);
         if (dmcResult.IsSuccess)
         {
             all.AddRange(dmcResult.Value);

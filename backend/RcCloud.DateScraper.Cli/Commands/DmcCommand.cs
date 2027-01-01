@@ -19,7 +19,7 @@ internal class DmcCommand(ScrapeDmcRaces races, PrintRaces printer, IClubFileRep
             clubFileRepository.Load(ClubDbFile);
         }
         
-        var parseResult = await races.Scrape(2025);
+        var parseResult = await races.Scrape(2027);
 
         if (parseResult.IsFailed)
         {
