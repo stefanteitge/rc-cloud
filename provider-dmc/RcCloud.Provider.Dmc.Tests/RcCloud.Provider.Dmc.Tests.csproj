@@ -35,6 +35,9 @@
     <None Update="Data\dmc_2026_2026-05-14.html">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Data\dmc_2027_2027-01-01.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

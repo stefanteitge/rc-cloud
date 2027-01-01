@@ -19,7 +19,7 @@ internal class UpdateClubsCommand(ScrapeDmcClubs scrapeDmcClubs, IScrapeMyrcmClu
         var myrcm = await scrapeClubs.Scrape([MyrcmCountryCode.Germany]);
         myrcm.ForEach(club => clubFileRepository.Update(club));
         
-        var dmc = await scrapeDmcClubs.Scrape(2025);
+        var dmc = await scrapeDmcClubs.Scrape(2027);
         dmc.ForEach(club => clubFileRepository.Update(club));
         
         clubFileRepository.Store(File);
